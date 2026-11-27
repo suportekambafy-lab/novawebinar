@@ -417,6 +417,8 @@ export type LiveOffer = {
   product: string;
   priceFrom: string;
   priceNow: string;
+  /** A descrição por baixo do preço (ex.: «ou 3x de 166 €»); vazia não aparece. */
+  detail?: string | undefined;
   button: string;
   /** Os segundos do cronómetro; null sem cronómetro (ou depois do zero). */
   countdown: number | null;
@@ -494,10 +496,11 @@ export function LiveOfferCard({
     </button>
   );
   const prices =
-    offer.priceFrom || offer.priceNow ? (
+    offer.priceFrom || offer.priceNow || offer.detail ? (
       <span className="flex flex-wrap items-baseline gap-x-1.5 text-[14px] leading-snug">
         {offer.priceFrom ? <s className="text-room-subtle">{offer.priceFrom}</s> : null}
         {offer.priceNow ? <b className="font-extrabold">{offer.priceNow}</b> : null}
+        {offer.detail ? <span className="basis-full text-[12.5px] font-semibold text-room-subtle">{offer.detail}</span> : null}
       </span>
     ) : null;
   return (
@@ -539,6 +542,7 @@ export function LiveOfferCard({
               {offer.priceFrom ? <s className="text-room-subtle">De {offer.priceFrom}</s> : null}
               {offer.priceNow ? <b className="font-extrabold">Por {offer.priceNow}</b> : null}
               <OfferClock offer={offer} className="ml-auto" />
+              {offer.detail ? <span className="basis-full text-[13px] font-semibold text-room-subtle">{offer.detail}</span> : null}
             </div>
             {buy}
           </div>

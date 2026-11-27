@@ -651,3 +651,13 @@ describe("startDelaySeconds", () => {
     expect(startDelaySeconds(null)).toBe(0);
   });
 });
+
+describe("descrição da oferta", () => {
+  it("a principal fica em live.offerNote e as seguintes no seu campo, numa linha curta", async () => {
+    const { liveSettings, parseExtraOffers, OFFER_NOTE_MAX } = await import("./room-logic");
+    expect(liveSettings({ live: { offerNote: "  ou 3x de 166 €  " } }).offerNote).toBe("ou 3x de 166 €");
+    expect(liveSettings({}).offerNote).toBe("");
+    const [extra] = parseExtraOffers([{ start: 60, note: "x".repeat(200) }]);
+    expect(extra!.note).toHaveLength(OFFER_NOTE_MAX);
+  });
+});

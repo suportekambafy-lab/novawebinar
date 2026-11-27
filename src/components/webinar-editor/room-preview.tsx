@@ -429,6 +429,7 @@ function cardOffer(props: OfferProps, shown: OfferSlot | null): LiveOffer | null
     product: shown.product,
     priceFrom: shown.priceFrom,
     priceNow: shown.priceNow,
+    detail: shown.note || undefined,
     button: shown.button || "Quero minha vaga",
     countdown: now.left,
     closed: now.closed,
@@ -1172,6 +1173,7 @@ function LivePreview(props: RoomPreviewProps) {
             imageUrl={shown.id === "main" ? props.offerImageUrl : undefined}
             priceFrom={shown.priceFrom}
             priceNow={shown.priceNow}
+            detail={shown.note}
             buttonText={shown.button || "Quero minha vaga"}
             onBuy={props.onBuy}
             countdownSeconds={0}
@@ -1691,6 +1693,7 @@ function Panel({
             imageUrl={shown.id === "main" ? props.offerImageUrl : undefined}
             priceFrom={shown.priceFrom}
             priceNow={shown.priceNow}
+            detail={shown.note}
             buttonText={shown.button || "Quero entrar"}
             onBuy={props.onBuy}
             countdownSeconds={now.seconds}

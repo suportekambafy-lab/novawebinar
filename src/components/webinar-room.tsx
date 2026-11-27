@@ -786,6 +786,7 @@ export function WebinarRoom({
             product: socialProof?.product_name?.trim() ?? "",
             priceFrom: webinar.cta_price_original ?? "",
             priceNow: webinar.cta_price_now ?? "",
+            note: live.offerNote,
             url: webinar.cta_url ?? "",
             button: webinar.cta_text,
             countdown: webinar.cta_countdown_seconds ?? 0,
@@ -793,7 +794,7 @@ export function WebinarRoom({
         ]
       : [];
     return [...main, ...(offers?.extra ?? [])];
-  }, [webinar, socialProof?.product_name, offers?.extra]);
+  }, [webinar, socialProof?.product_name, offers?.extra, live.offerNote]);
   // Depois do vídeo, o tempo das ofertas continua pelo relógio real: uma oferta que fecha depois
   // do fim mantém a sala aberta para compras até lá.
   const endedAtRef = useRef<number | null>(null);
@@ -2052,6 +2053,7 @@ export function WebinarRoom({
           imageUrl={currentOffer.id === "main" ? webinar.cta_image_url || undefined : undefined}
           priceFrom={currentOffer.priceFrom}
           priceNow={currentOffer.priceNow}
+          detail={currentOffer.note}
           buttonText={currentOffer.button || "Quero entrar"}
           onBuy={clickCta}
           countdownSeconds={offerRemaining}
@@ -2239,6 +2241,7 @@ export function WebinarRoom({
         product: currentOffer.product,
         priceFrom: currentOffer.priceFrom,
         priceNow: currentOffer.priceNow,
+        detail: currentOffer.note || undefined,
         button: currentOffer.button || "Quero minha vaga",
         countdown: timer.left,
         closed: offerClosed,

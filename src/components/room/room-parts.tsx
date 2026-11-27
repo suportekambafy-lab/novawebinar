@@ -963,6 +963,7 @@ export function OfferCard({
   imageUrl,
   priceFrom,
   priceNow,
+  detail,
   buttonText,
   onBuy,
   countdownSeconds,
@@ -981,6 +982,8 @@ export function OfferCard({
   imageUrl?: string | null | undefined;
   priceFrom?: string | null | undefined;
   priceNow?: string | null | undefined;
+  /** A descrição por baixo do preço (ex.: «ou 3x de 166 €»); vazia não aparece. */
+  detail?: string | null | undefined;
   buttonText: string;
   onBuy?: (() => void) | undefined;
   countdownSeconds: number;
@@ -1063,11 +1066,12 @@ export function OfferCard({
             {imageUrl ? <OfferThumb imageUrl={imageUrl} className="size-16 rounded-xl ring-1 ring-white/20" /> : null}
           </div>
           <div className="grid gap-3.5 px-4 pb-4 pt-3.5">
-            {priceFrom || priceNow ? (
+            {priceFrom || priceNow || detail ? (
               <div className={cn("flex flex-wrap items-baseline gap-x-2.5 gap-y-1", hl("price"))}>
                 {priceFrom ? <s className="text-[14px] font-bold text-room-subtle">De {priceFrom}</s> : null}
                 {priceNow ? <b className="text-[24px] font-black leading-tight tracking-tight">Por {priceNow}</b> : null}
                 <OfferBadge discount={discount} closed={closed} className="ml-auto self-center" />
+                {detail ? <span className="basis-full text-[13px] font-semibold leading-snug text-room-subtle">{detail}</span> : null}
               </div>
             ) : null}
             {buy}
@@ -1086,10 +1090,11 @@ export function OfferCard({
           <OfferThumb imageUrl={imageUrl} className="size-[68px]" />
           <div className="grid min-w-0 flex-1 gap-1">
             {name}
-            {priceFrom || priceNow ? (
+            {priceFrom || priceNow || detail ? (
               <p className={cn("flex flex-wrap items-baseline gap-x-2 leading-tight", hl("price"))}>
                 {priceFrom ? <s className="text-[13.5px] font-semibold text-room-subtle">{priceFrom}</s> : null}
                 {priceNow ? <b className="text-[22px] font-black tracking-tight">{priceNow}</b> : null}
+                {detail ? <span className="basis-full text-[13px] font-semibold leading-snug text-room-subtle">{detail}</span> : null}
               </p>
             ) : null}
           </div>
@@ -1122,12 +1127,13 @@ export function OfferCard({
           ) : (
             name
           )}
-          {priceFrom || priceNow ? (
+          {priceFrom || priceNow || detail ? (
             <div className={cn("grid", hl("price"))}>
               {priceFrom ? <s className="text-[14px] font-bold text-room-subtle">De {priceFrom}</s> : null}
               {priceNow ? (
                 <b className={cn("font-black leading-tight tracking-tight text-room-text", compact ? "text-[22px]" : "text-[26px]")}>Por {priceNow}</b>
               ) : null}
+              {detail ? <span className="mt-0.5 text-[13px] font-semibold leading-snug text-room-subtle">{detail}</span> : null}
             </div>
           ) : null}
         </div>

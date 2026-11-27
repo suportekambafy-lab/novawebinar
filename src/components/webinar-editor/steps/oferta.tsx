@@ -24,6 +24,7 @@ import {
   discountPercent,
   entryPalette,
   isGroupLink,
+  OFFER_NOTE_MAX,
   OFFER_COLOR_SUGGESTIONS,
   OFFER_LOOKS,
   type OfferColors,
@@ -63,6 +64,8 @@ type OfferView = {
   product: string;
   priceFrom: string;
   priceNow: string;
+  /** A descrição por baixo do preço; na principal fica em `live.offerNote`. */
+  note?: string | undefined;
   url: string;
   button: string;
   start: number | null;
@@ -136,6 +139,7 @@ export function StepOferta({
     product,
     priceFrom: form.cta_price_original,
     priceNow: form.cta_price_now,
+    note: form.live.offerNote,
     url: form.cta_url,
     button: form.cta_text,
     start,
@@ -148,6 +152,7 @@ export function StepOferta({
       ...(patch.priceNow !== undefined ? { cta_price_now: patch.priceNow } : {}),
       ...(patch.url !== undefined ? { cta_url: patch.url } : {}),
       ...(patch.button !== undefined ? { cta_text: patch.button } : {}),
+      ...(patch.note !== undefined ? { live: { ...form.live, offerNote: patch.note } } : {}),
       ...("start" in patch ? { cta_start_seconds: patch.start == null ? "" : String(Math.round(patch.start)) } : {}),
       ...("end" in patch ? { cta_end_seconds: patch.end == null ? "" : String(Math.round(patch.end)) } : {}),
     });
@@ -587,6 +592,15 @@ function OfferCardEditor({
           ) : (
             <p className="-mt-1.5 text-[12.5px] text-muted-foreground">Os preços são opcionais: sem preço, o cartão mostra só o nome e o botão.</p>
           )}
+          <Field label="Descrição" hint="Opcional. Uma linha por baixo do preço: parcelas, bónus ou garantia.">
+            <Input
+              value={offer.note ?? ""}
+              onChange={(e) => onChange({ note: e.target.value.slice(0, OFFER_NOTE_MAX) })}
+              placeholder="ou 3x de 166 €"
+              maxLength={OFFER_NOTE_MAX}
+              {...f("price")}
+            />
+          </Field>
           <Field
             label={group ? "Link do grupo" : "Link da página de compra"}
             required={required}

@@ -250,6 +250,8 @@ export type OfferSlot = {
   product: string;
   priceFrom: string;
   priceNow: string;
+  /** Uma linha por baixo do preço (ex.: «ou 3x de 166 €», «acesso vitalício»). */
+  note?: string | undefined;
   url: string;
   button: string;
   /** Segundos do cronómetro a partir de quando abre; 0 sem cronómetro. */
@@ -263,6 +265,9 @@ export type OfferSlot = {
  * cima, como no Instagram). Depois do formato, a sala personaliza-se igual nos dois.
  */
 export type RoomFormat = "webinar" | "live";
+
+/** O tamanho máximo da descrição da oferta: uma linha curta no cartão. */
+export const OFFER_NOTE_MAX = 80;
 
 export const ROOM_FORMATS: readonly { id: RoomFormat; name: string; hint: string }[] = [
   { id: "webinar", name: "Webinar", hint: "Vídeo deitado e o chat ao lado" },
@@ -304,6 +309,8 @@ export type LiveSettings = {
   notify: boolean;
   /** A cor do botão de entrar e, por omissão, da oferta, em código hex. */
   offerColor: string;
+  /** A descrição da oferta principal, por baixo do preço (ex.: «ou 3x de 166 €»); vazia não aparece. */
+  offerNote: string;
   /** O cartão da oferta: quadrado (grande, com a imagem), compacto (uma linha) ou clássico (faixa na cor, fundo meio transparente). */
   offerLook: OfferLook;
   /** As cores próprias da oferta; o que ficar vazio segue a cor do botão (o botão) e o tema da sala (o cartão). */
@@ -566,6 +573,7 @@ export const LIVE_DEFAULTS: LiveSettings = {
   hideFollowed: true,
   notify: true,
   offerColor: OFFER_COLOR_DEFAULT,
+  offerNote: "",
   offerLook: "square",
   offerColors: {},
   countdown: null,
@@ -668,6 +676,7 @@ export function liveSettings(chatSettings: unknown, legacy?: LegacyCountdown): L
     hideFollowed: r["hideFollowed"] !== false,
     notify: r["notify"] !== false,
     offerColor: offerColor(r["offerColor"]),
+    offerNote: typeof r["offerNote"] === "string" ? r["offerNote"].trim().slice(0, OFFER_NOTE_MAX) : "",
     offerLook: OFFER_LOOKS.some((l) => l.id === r["offerLook"])
       ? (r["offerLook"] as OfferLook)
       : "square",
@@ -808,6 +817,7 @@ export function parseExtraOffers(raw: unknown): OfferSlot[] {
       product: String(r["product"] ?? "").slice(0, 120),
       priceFrom: String(r["priceFrom"] ?? "").slice(0, 40),
       priceNow: String(r["priceNow"] ?? "").slice(0, 40),
+      note: String(r["note"] ?? "").trim().slice(0, OFFER_NOTE_MAX),
       url: String(r["url"] ?? "").slice(0, 500),
       button: String(r["button"] ?? "").slice(0, 60) || "Quero entrar",
       countdown: Math.max(0, Math.round(Number(r["countdown"]) || 0)),

@@ -1602,6 +1602,7 @@ function EditWebinar() {
             product,
             priceFrom: form.cta_price_original,
             priceNow: form.cta_price_now,
+            note: form.live.offerNote,
             url: form.cta_url,
             button: form.cta_text || "Quero minha vaga",
             countdown: Number(form.cta_countdown_seconds) || 0,
