@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { startDelaySeconds } from "@/lib/room-logic";
+import { playedSeconds, startDelaySeconds } from "@/lib/room-logic";
 import { NOT_TEST_ROOM } from "@/lib/test-room";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -204,7 +204,7 @@ function Dashboard() {
         kind === "live" && session
           ? {
               videoStartMs: session.startMs + startDelaySeconds(w.chat_settings) * 1000,
-              durationSeconds: w.video_sources?.duration_seconds || w.duration_seconds || 0,
+              durationSeconds: playedSeconds(w.video_sources?.duration_seconds || w.duration_seconds, w.chat_settings),
               offerSeconds: w.cta_start_seconds ?? null,
             }
           : null,

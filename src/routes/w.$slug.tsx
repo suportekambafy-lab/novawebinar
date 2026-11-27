@@ -1127,6 +1127,7 @@ export function PublicRoom({
         video_url: webinar.video_url,
         video_provider: webinar.video_provider,
         duration_seconds: webinar.duration_seconds,
+        video_end_seconds: (webinar as { video_end_seconds?: number | null }).video_end_seconds ?? null,
         // O convite do grupo do fluxo (vem do servidor; leitura opcional até todas as versões o trazerem).
         group_url: (webinar as { group_url?: string | null }).group_url ?? null,
       }}

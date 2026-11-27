@@ -7,7 +7,7 @@ import { LEDGER_LIMIT } from "@/lib/credits";
 import { isSegmentRules, type SegmentRules } from "@/lib/segments";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { webinarLifecycle, type ScheduleInput, type WebinarLifecycle } from "@/lib/schedule";
-import { startDelaySeconds } from "@/lib/room-logic";
+import { playedSeconds, startDelaySeconds } from "@/lib/room-logic";
 import {
   buildJourney,
   PARTICIPATION_COLUMNS,
@@ -267,7 +267,7 @@ export function lifecycleOf(
   return webinarLifecycle(
     {
       ...webinar,
-      duration_seconds: webinar.video_sources?.duration_seconds || webinar.duration_seconds || 0,
+      duration_seconds: playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings),
       start_delay_seconds: startDelaySeconds(webinar.chat_settings),
     },
     nowMs,

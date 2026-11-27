@@ -14,7 +14,9 @@ import {
   offerDeadlinePassed,
   parseExtraOffers,
   roomCountdown,
+  playedSeconds,
   roomFormat,
+  videoEndSeconds,
 } from "@/lib/room-logic";
 import { preliveTitle } from "@/lib/prelive-templates";
 import { programmedAppearance, useRoomAppearance } from "@/lib/room-theme";
@@ -149,7 +151,8 @@ export function InternalWebinarRoom({
         video_url: webinar.video_sources?.source_url ?? null,
         video_provider: webinar.video_sources?.provider ?? null,
         // Como em toda a parte: um vídeo sem duração lida (0) usa a do webinar.
-        duration_seconds: webinar.video_sources?.duration_seconds || webinar.duration_seconds,
+        duration_seconds: playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings),
+        video_end_seconds: videoEndSeconds(webinar.chat_settings),
       }}
     />
   );

@@ -1,4 +1,4 @@
-import { startDelaySeconds } from "@/lib/room-logic";
+import { playedSeconds, startDelaySeconds } from "@/lib/room-logic";
 import { sessionWindow, type ScheduleInput } from "@/lib/schedule";
 
 /**
@@ -13,7 +13,7 @@ export function sessionEndFor(
   const window = sessionWindow(
     {
       ...webinar,
-      duration_seconds: webinar.video_sources?.duration_seconds || webinar.duration_seconds || 0,
+      duration_seconds: playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings),
       start_delay_seconds: startDelaySeconds(webinar.chat_settings),
     },
     startMs,

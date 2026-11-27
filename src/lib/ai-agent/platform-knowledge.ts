@@ -1,4 +1,4 @@
-import { startDelaySeconds } from "@/lib/room-logic";
+import { playedSeconds, startDelaySeconds } from "@/lib/room-logic";
 import { lifecycleDetail, safeZone, webinarLifecycle, type ScheduleInput } from "@/lib/schedule";
 
 /**
@@ -35,7 +35,7 @@ export function platformKnowledge(
   const host = clean(webinar.host_name);
   const role = clean(webinar.host_role);
   // A duração real é a do vídeo (a do webinar fica para trás quando o vídeo muda).
-  const videoSeconds = webinar.video_sources?.duration_seconds || webinar.duration_seconds || 0;
+  const videoSeconds = playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings);
   const minutes = Math.round(videoSeconds / 60);
   const about = [
     // «Live», não «webinar»: o agente fala ao público com esta palavra.

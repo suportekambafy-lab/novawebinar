@@ -93,6 +93,8 @@ import {
   liveSettings,
   roomCountdown,
   roomFormat,
+  playedSeconds,
+  videoEndSeconds,
   type AudienceContext,
   type AudienceFormat,
   type LiveSettings,
@@ -339,6 +341,8 @@ function EditWebinar() {
       room_theme_system: webinar.room_theme_system,
       room_format: roomFormat(webinar.chat_settings),
       entry_mode: (webinar.chat_settings as { entry_mode?: unknown } | null)?.entry_mode === "own" ? "own" : "page",
+      // Onde o vídeo termina neste webinar (null: até ao fim do ficheiro).
+      video_end_seconds: videoEndSeconds(webinar.chat_settings),
       // Num webinar antigo, a contagem vem das colunas prelive_*: o editor mostra o que a sala faz.
       live: liveSettings(webinar.chat_settings, webinar),
       entry_card_color: webinar.entry_card_color,
@@ -403,7 +407,9 @@ function EditWebinar() {
   const selectedVideo = videoSources.find((v) => v.id === form.video_source_id) ?? null;
   // O vídeo de fundo da contagem antes de começar, para a pré-visualização.
   const countdownVideo = videoSources.find((v) => v.id === form.live.countdown?.background.video) ?? null;
-  const duration = selectedVideo?.duration_seconds || webinar?.duration_seconds || 0;
+  const fullDuration = selectedVideo?.duration_seconds || webinar?.duration_seconds || 0;
+  // Com o fim escolhido, tudo no editor (chat, oferta, audiência, horário) segue o vídeo já cortado.
+  const duration = playedSeconds(fullDuration, { video_end_seconds: form.video_end_seconds });
   // Um vídeo guardado sem duração (links HLS e Bunny de antes desta medição): mede-se uma vez ao abrir.
   const measuredRef = useRef<string | null>(null);
   useEffect(() => {
@@ -944,6 +950,7 @@ function EditWebinar() {
             ...chatRules,
             room_format: form.room_format,
             entry_mode: form.entry_mode,
+            video_end_seconds: duration < fullDuration || !fullDuration ? form.video_end_seconds : null,
             live: { ...form.live, links: Object.fromEntries(Object.entries(form.live.links).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v)) },
           } as unknown as Json,
           share_title: form.share_title.trim(),
@@ -1046,13 +1053,21 @@ function EditWebinar() {
 
   /** O vídeo escolhido grava logo: o resto das etapas (e a transcrição) dependem dele. */
   const persistVideo = async (id: string) => {
-    set({ video_source_id: id });
+    // O fim escolhido era do vídeo anterior: o vídeo novo começa inteiro.
+    const hadEnd = videoEndSeconds(webinar?.chat_settings) !== null;
+    set({ video_source_id: id, video_end_seconds: null });
     // Com a mesma guarda do Guardar: a versão carregada e uma versão nova, para outro separador não escrever
     // por cima do vídeo sem dar por isso.
     const loaded = loadedUpdatedAtRef.current ?? webinar?.updated_at ?? null;
     let write = supabase
       .from("webinars")
-      .update({ video_source_id: id, updated_at: new Date().toISOString() })
+      .update({
+        video_source_id: id,
+        ...(hadEnd
+          ? { chat_settings: { ...(webinar?.chat_settings as Record<string, unknown>), video_end_seconds: null } as unknown as Json }
+          : {}),
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", webinarId);
     if (loaded) write = write.eq("updated_at", loaded);
     const { data: rows, error } = await write.select("updated_at");
@@ -1067,7 +1082,7 @@ function EditWebinar() {
     loadedUpdatedAtRef.current = rows[0]!.updated_at;
     // O vídeo novo muda o fim das sessões ainda abertas.
     void syncOpenSessions({ data: { webinarId } }).catch(() => undefined);
-    setSavedSnapshot((prev) => (prev ? JSON.stringify({ ...JSON.parse(prev), video_source_id: id }) : prev));
+    setSavedSnapshot((prev) => (prev ? JSON.stringify({ ...JSON.parse(prev), video_source_id: id, video_end_seconds: null }) : prev));
     invalidate(["webinar"]);
   };
 
@@ -1530,10 +1545,13 @@ function EditWebinar() {
         ...(videoChanged
           ? { video_url: url, video_provider: selectedVideo?.provider ?? null, duration_seconds: selectedVideo?.duration_seconds ?? 0 }
           : {}),
+        // O fim escolhido chega à sala de teste antes de guardar.
+        ...(duration > 0 ? { duration_seconds: duration } : {}),
+        video_end_seconds: duration < fullDuration || !fullDuration ? form.video_end_seconds : null,
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [form, entryFields, extraOffers, selectedVideo, webinar, savedSnapshot, webinarId]);
+  }, [form, entryFields, extraOffers, selectedVideo, webinar, savedSnapshot, webinarId, duration, fullDuration]);
   // Ao fechar o editor o rascunho sai: a sala de teste volta ao que está guardado.
   useEffect(() => {
     const clear = () => writeRoomDraft(webinarId, null);
@@ -2094,6 +2112,8 @@ function EditWebinar() {
                     clock={editorClock}
                     transcript={speech}
                     onPick={(id) => void persistVideo(id)}
+                    end={duration < fullDuration || !fullDuration ? form.video_end_seconds : null}
+                    onEnd={(video_end_seconds) => set({ video_end_seconds })}
                     upload={{
                       state: videoUpload,
                       busy: uploading,

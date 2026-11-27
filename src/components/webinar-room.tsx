@@ -142,6 +142,8 @@ export type RoomWebinar = {
   video_url: string | null;
   video_provider: string | null;
   duration_seconds: number;
+  /** O segundo em que o vídeo termina, quando o organizador o cortou no editor (o ficheiro continua inteiro). */
+  video_end_seconds?: number | null;
   /** O convite do grupo de WhatsApp do fluxo: o botão na espera (o «Obrigado» depois da inscrição). */
   group_url?: string | null;
 };
@@ -659,8 +661,11 @@ export function WebinarRoom({
   );
 
   // A transmissão termina à hora prevista ou logo que o vídeo chegue ao fim.
+  // O fim escolhido no editor: o vídeo acaba aí, mesmo que o ficheiro continue.
+  const cutAt = webinar.video_end_seconds && webinar.video_end_seconds > 0 ? webinar.video_end_seconds : null;
+  const reachedCut = cutAt !== null && Math.max(videoSeconds, scheduled ? 0 : seconds) >= cutAt;
   const finished =
-    (scheduled && webinar.duration_seconds > 0 && elapsed > webinar.duration_seconds) || videoEnded;
+    (scheduled && webinar.duration_seconds > 0 && elapsed > webinar.duration_seconds) || videoEnded || reachedCut;
   // Quando a hora está definida, o relógio da sessão segue a data marcada.
   const timeline = scheduled
     ? Math.max(
@@ -769,6 +774,10 @@ export function WebinarRoom({
       flushProgress({ final: true });
     };
   }, [onProgress, flushProgress]);
+  // O vídeo chegou ao fim escolhido no editor: grava o que a pessoa viu, como no fim do ficheiro.
+  useEffect(() => {
+    if (reachedCut) flushProgress({ final: true });
+  }, [reachedCut, flushProgress]);
 
   // As ofertas no tempo do vídeo: a principal (colunas cta_*) e as seguintes. A que está aberta
   // segue o ponto mais avançado que a pessoa viu: quem recua não perde a oferta já entregue.

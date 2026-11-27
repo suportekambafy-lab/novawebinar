@@ -100,9 +100,9 @@ export async function openRegistrationSession(
 ) {
   if (mode !== "live" || teste) return null;
   const { sessionWindow } = await import("@/lib/schedule");
-  const { startDelaySeconds } = await import("@/lib/room-logic");
+  const { playedSeconds, startDelaySeconds } = await import("@/lib/room-logic");
   const delay = startDelaySeconds(webinar.chat_settings);
-  const video = webinar.video_sources?.duration_seconds || webinar.duration_seconds;
+  const video = playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings);
   const window = sessionWindow({ ...webinar, duration_seconds: video, start_delay_seconds: delay });
   // A sessão dura o vídeo mais a contagem depois de começar (o vídeo arranca mais tarde).
   const duration = video ? video + delay : 0;

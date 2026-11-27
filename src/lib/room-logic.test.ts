@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   COUNTDOWN_OFF,
   startDelaySeconds,
+  playedSeconds,
+  videoEndSeconds,
   activeOffer,
   offerDeadlinePassed,
   isGroupLink,
@@ -659,5 +661,22 @@ describe("descrição da oferta", () => {
     expect(liveSettings({}).offerNote).toBe("");
     const [extra] = parseExtraOffers([{ start: 60, note: "x".repeat(200) }]);
     expect(extra!.note).toHaveLength(OFFER_NOTE_MAX);
+  });
+});
+
+describe("fim do vídeo escolhido no editor", () => {
+  it("sem fim escolhido, o vídeo vai até ao fim do ficheiro", () => {
+    expect(videoEndSeconds(null)).toBeNull();
+    expect(videoEndSeconds({ video_end_seconds: 0 })).toBeNull();
+    expect(playedSeconds(3600, {})).toBe(3600);
+  });
+  it("o fim escolhido corta a duração", () => {
+    expect(playedSeconds(3600, { video_end_seconds: 3000 })).toBe(3000);
+  });
+  it("um fim depois do fim do ficheiro não estica o vídeo", () => {
+    expect(playedSeconds(3600, { video_end_seconds: 4000 })).toBe(3600);
+  });
+  it("num vídeo sem duração lida, o fim escolhido passa a ser a duração", () => {
+    expect(playedSeconds(0, { video_end_seconds: 1800 })).toBe(1800);
   });
 });

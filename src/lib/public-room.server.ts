@@ -13,7 +13,7 @@ import { fetchAll } from "@/lib/fetch-all";
 import { flowGroupInvite } from "@/lib/flow-group.server";
 import { PROVIDERS } from "@/lib/integrations";
 import { notifyOutgoing } from "@/lib/integrations.server";
-import { liveSettings, parseExtraOffers, roomFormat, startDelaySeconds } from "@/lib/room-logic";
+import { liveSettings, parseExtraOffers, playedSeconds, roomFormat, startDelaySeconds, videoEndSeconds } from "@/lib/room-logic";
 import { sessionWindow } from "@/lib/schedule";
 import { smallImage } from "@/lib/shrink-image";
 
@@ -251,7 +251,10 @@ async function buildRoom(webinar: RoomRow) {
     if (own) scoped.add(row.provider);
   }
 
-  const duration = source?.duration_seconds || webinar.duration_seconds;
+  const fullDuration = source?.duration_seconds || webinar.duration_seconds;
+  // O fim escolhido no editor corta a sessão aí; o ficheiro fica como está.
+  const duration = playedSeconds(fullDuration, webinar.chat_settings);
+  const videoEnd = duration < fullDuration || !fullDuration ? videoEndSeconds(webinar.chat_settings) : null;
   const session = sessionWindow({
     ...webinar,
     duration_seconds: duration,
@@ -317,6 +320,7 @@ async function buildRoom(webinar: RoomRow) {
       recurrence_enabled: webinar.recurrence_enabled,
       timezone: webinar.timezone,
       duration_seconds: duration,
+      video_end_seconds: videoEnd,
       replay_enabled: webinar.replay_enabled,
       waiting_room_enabled: webinar.waiting_room_enabled,
       prelive_enabled: webinar.prelive_enabled,

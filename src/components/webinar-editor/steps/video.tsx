@@ -9,6 +9,7 @@ import {
   Loader2,
   Mic,
   RectangleVertical,
+  Scissors,
   Upload,
   Video as VideoIcon,
   X,
@@ -26,7 +27,7 @@ import { formatBytes, type VideoUploadProgress } from "@/lib/video-upload";
 import type { Appearance } from "@/components/room/room-parts";
 import { ROOM_FORMATS, type LiveSettings, type RoomFormat } from "@/lib/room-logic";
 import { RoomOptions } from "../room-options";
-import { CountPill, Note, Section, SwitchRow, TimeChip } from "../ui";
+import { CountPill, MinuteWheel, Note, PickerButton, Section, SwitchRow, TimeChip } from "../ui";
 
 export type VideoSourceLite = {
   id: string;
@@ -48,6 +49,68 @@ export type EditorClock = {
 type Platform = "vimeo" | "panda" | "bunny";
 type Source = "computer" | "library" | "platform" | "link";
 
+/** Um fim antes disto não é um corte, é um engano. */
+const MIN_VIDEO_END = 5;
+
+/**
+ * Onde o vídeo termina: corta o final (despedidas, perguntas, silêncio) sem editar o ficheiro nem o
+ * carregar outra vez. A sala, o horário e o replay acabam nesse ponto.
+ */
+function VideoEnd({
+  video,
+  end,
+  onEnd,
+  now,
+}: {
+  video: VideoSourceLite;
+  end: number | null;
+  onEnd: (seconds: number | null) => void;
+  /** O ponto em que a pré-visualização está, para o botão «usar este momento». */
+  now: number;
+}) {
+  const full = video.duration_seconds;
+  // Sem a duração lida (alguns links), o limite é largo: quatro horas.
+  const max = full > 0 ? full - 1 : 4 * 3600;
+  const here = Math.floor(now);
+  const clamp = (seconds: number) => Math.min(max, Math.max(MIN_VIDEO_END, Math.floor(seconds)));
+  const canUseHere = here >= MIN_VIDEO_END && here <= max && here !== end;
+  return (
+    <div className="grid gap-3 rounded-xl border bg-white p-3">
+      <SwitchRow
+        icon={Scissors}
+        title="Terminar o vídeo antes do fim"
+        description={
+          end !== null
+            ? full > 0
+              ? `A sessão acaba em ${clock(end)}. Os últimos ${clock(full - end)} do vídeo não são mostrados.`
+              : `A sessão acaba em ${clock(end)}.`
+            : "Corte o final sem editar o vídeo nem o carregar outra vez."
+        }
+        checked={end !== null}
+        onChange={(on) => onEnd(on ? clamp(here >= MIN_VIDEO_END ? here : full > 0 ? full - 1 : 30 * 60) : null)}
+      />
+      {end !== null ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12.5px] text-muted-foreground">O vídeo termina em</span>
+          <PickerButton
+            className="h-9 w-[104px]"
+            value={<span className="font-mono">{clock(end)}</span>}
+            title="O vídeo termina em"
+            hint="Rode os minutos e os segundos."
+          >
+            <MinuteWheel value={end} maxSeconds={max} onChange={(seconds) => onEnd(clamp(seconds))} />
+          </PickerButton>
+          {canUseHere ? (
+            <Button variant="outline" size="sm" onClick={() => onEnd(clamp(here))}>
+              Usar o momento actual ({clock(here)})
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export type VideoUploadApi = {
   state: { file: File; progress: VideoUploadProgress } | null;
   busy: boolean;
@@ -68,6 +131,8 @@ export function StepVideo({
   clock: c,
   transcript,
   onPick,
+  end,
+  onEnd,
   upload,
   onAddLink,
   appearance,
@@ -84,6 +149,9 @@ export function StepVideo({
   clock: EditorClock;
   transcript: readonly { at: number; text: string }[];
   onPick: (id: string) => void;
+  /** O segundo em que o vídeo termina neste webinar; null: vai até ao fim do ficheiro. */
+  end: number | null;
+  onEnd: (seconds: number | null) => void;
   upload: VideoUploadApi;
   onAddLink: (input: { name: string; provider: "hls" | Platform; url: string }) => Promise<boolean>;
   appearance: Appearance;
@@ -153,6 +221,7 @@ export function StepVideo({
               Trocar
             </Button>
           </div>
+          <VideoEnd video={video} end={end} onEnd={onEnd} now={c.t} />
         </section>
       )}
 

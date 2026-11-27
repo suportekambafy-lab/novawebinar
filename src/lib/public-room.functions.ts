@@ -169,10 +169,10 @@ async function replayOpen(webinar: {
 } & Parameters<typeof import("@/lib/schedule").sessionWindow>[0]) {
   if (!webinar.replay_enabled) return false;
   const { sessionWindow } = await import("@/lib/schedule");
-  const { startDelaySeconds } = await import("@/lib/room-logic");
+  const { playedSeconds, startDelaySeconds } = await import("@/lib/room-logic");
   const window = sessionWindow({
     ...webinar,
-    duration_seconds: webinar.video_sources?.duration_seconds || webinar.duration_seconds || 0,
+    duration_seconds: playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings),
     start_delay_seconds: startDelaySeconds(webinar.chat_settings),
   });
   if (window.startMs === null) return true;

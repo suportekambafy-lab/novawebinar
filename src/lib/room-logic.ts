@@ -547,6 +547,22 @@ export function startDelaySeconds(chatSettings: unknown): number {
   return countdown?.afterOn ? countdown.after * 60 : 0;
 }
 
+/**
+ * O segundo em que o vídeo termina neste webinar, escolhido no editor (`chat_settings.video_end_seconds`),
+ * ou null: o vídeo vai até ao fim. Poupa cortar o ficheiro e carregá-lo outra vez.
+ */
+export function videoEndSeconds(chatSettings: unknown): number | null {
+  const raw = Number((chatSettings as { video_end_seconds?: unknown } | null)?.video_end_seconds);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : null;
+}
+
+/** A duração que conta para a sala e para o horário: a do vídeo, cortada no fim escolhido. */
+export function playedSeconds(videoSeconds: number | null | undefined, chatSettings: unknown): number {
+  const video = Math.max(0, videoSeconds ?? 0);
+  const end = videoEndSeconds(chatSettings);
+  return end !== null && (video === 0 || end < video) ? end : video;
+}
+
 export const OFFER_COLOR_DEFAULT = "#E8440C";
 /** As sugestões ao lado do seletor: laranja da marca, vermelho, verde, azul e roxo. */
 export const OFFER_COLOR_SUGGESTIONS = [

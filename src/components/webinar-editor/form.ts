@@ -73,6 +73,8 @@ export function emptyEditorForm() {
     room_format: "webinar" as RoomFormat,
     // Onde as pessoas se inscrevem: a página do Novawebinar ou uma página externa. Guardado em chat_settings.entry_mode.
     entry_mode: "page" as "page" | "own",
+    // Onde o vídeo termina neste webinar (null: até ao fim do ficheiro). Guardado em chat_settings.video_end_seconds.
+    video_end_seconds: null as number | null,
     // Guardado em chat_settings.live (ver liveSettings).
     live: { ...LIVE_DEFAULTS, links: {}, moments: [] } as LiveSettings,
     entry_card_color: "#141414",

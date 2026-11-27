@@ -49,6 +49,7 @@ const DRAFT_FIELDS = [
   "video_url",
   "video_provider",
   "duration_seconds",
+  "video_end_seconds",
 ] as const;
 
 /** O webinar carregado com o rascunho por cima. Um rascunho estragado ou de outra versão não estraga a sala. */

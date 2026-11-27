@@ -98,8 +98,8 @@ async function moveIfEnded(participantId: string, state: ViewerState): Promise<V
   const { loadRegistrationWebinar, openRegistrationSession } = await import("@/lib/registration.server");
   const webinar = await loadRegistrationWebinar(participant.webinar_id);
   if (!webinar || !repeatsSessions(webinar)) return null;
-  const { startDelaySeconds } = await import("@/lib/room-logic");
-  const video = webinar.video_sources?.duration_seconds || webinar.duration_seconds || 0;
+  const { playedSeconds, startDelaySeconds } = await import("@/lib/room-logic");
+  const video = playedSeconds(webinar.video_sources?.duration_seconds || webinar.duration_seconds, webinar.chat_settings);
   const duration = video ? video + startDelaySeconds(webinar.chat_settings) : 0;
   const ended = Number.isFinite(endMs)
     ? endMs <= Date.now()
