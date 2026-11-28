@@ -6,6 +6,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { normalizeEvent, type NormalizedEvent, type ProviderId } from "@/lib/integrations";
+import { PHONE_TAIL, phoneDigits, samePhone } from "@/lib/contact-match";
 import { isHttpUrl } from "@/lib/utils";
 
 /** Compara segredos em tempo constante: o tamanho da diferença não se nota no relógio. */
@@ -88,6 +89,38 @@ function must<T>(result: { data: T; error: { message: string; code?: string } | 
   if (result.error?.code === "23505") throw new Conflict(`${what}: ${result.error.message}`);
   if (result.error) throw new Error(`${what}: ${result.error.message}`);
   return result.data;
+}
+
+/**
+ * O contacto que já existe com outro e-mail e o mesmo telefone. null quando o e-mail já tem contacto
+ * (o `upsert_contact` trata dele), quando não há telefone, ou quando o telefone bate com mais de uma
+ * pessoa: aí não se adivinha.
+ */
+async function knownContact(organizationId: string, email: string, phone: string): Promise<string | null> {
+  const tail = phoneDigits(phone).slice(-PHONE_TAIL);
+  if (tail.length < PHONE_TAIL) return null;
+  const byEmail = must(
+    await supabaseAdmin
+      .from("contacts")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("email", email.trim().toLowerCase())
+      .limit(1),
+    "contacto por ler",
+  );
+  if (byEmail?.length) return null;
+  const candidates = must(
+    await supabaseAdmin
+      .from("contacts")
+      .select("id, phone")
+      .eq("organization_id", organizationId)
+      .like("phone", `%${tail}`)
+      .order("created_at")
+      .limit(20),
+    "contacto por ler",
+  );
+  const same = (candidates ?? []).filter((c) => samePhone(c.phone, phone));
+  return same.length === 1 ? same[0]!.id : null;
 }
 
 /** Em nome de quem a venda entra: a integração (quando existe) e o seu âmbito. */
@@ -287,16 +320,22 @@ export async function applySaleEvent(ctx: SaleContext, raw: string, event: Norma
 
     // Sem contacto ou sem participações lidas, a venda ficaria solta e mal
     // atribuída: antes disso, devolve-se o pedido à plataforma.
-    const contactId = must(
-      await supabaseAdmin.rpc("upsert_contact", {
-        _organization_id: ctx.organizationId,
-        _name: sale.name,
-        _email: email,
-        _phone: sale.phone ?? "",
-        _source: "integration",
-      }),
-      "contacto por guardar",
-    );
+    // Quem compra é quase sempre alguém que já se inscreveu. Primeiro pelo e-mail; se o e-mail do
+    // pagamento não existe (outro e-mail, ou um erro de escrita), pelo telefone, com ou sem indicativo.
+    // Só quando nenhum dos dois bate nasce um contacto novo.
+    const known = await knownContact(ctx.organizationId, email, sale.phone ?? "");
+    const contactId =
+      known ??
+      must(
+        await supabaseAdmin.rpc("upsert_contact", {
+          _organization_id: ctx.organizationId,
+          _name: sale.name,
+          _email: email,
+          _phone: sale.phone ?? "",
+          _source: "integration",
+        }),
+        "contacto por guardar",
+      );
     // Atribuição só com prova, calculada na base de dados sobre os factos: o
     // webinar cuja oferta aponta para este produto; senão o último a que a pessoa
     // assistiu dentro da janela; senão nenhum.

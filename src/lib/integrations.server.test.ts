@@ -196,6 +196,27 @@ describe("webhook de venda: falhas nossas devolvem o evento à plataforma", () =
   });
 });
 
+describe("webhook de venda: quem compra é a pessoa que já se inscreveu", () => {
+  it("e-mail desconhecido e o mesmo telefone sem indicativo: a venda fica no contacto que já existe", async () => {
+    // Primeiro a procura pelo e-mail (nada), depois os candidatos pelo telefone.
+    answers["contacts.select"] = [
+      { data: [], error: null },
+      { data: [{ id: "contact-inscrito", phone: "+351917225891" }], error: null },
+    ];
+    await send({ ...SALE, phone: "917225891" });
+    expect(written("real_purchase_events")[0]?.row).toMatchObject({ contact_id: "contact-inscrito" });
+  });
+
+  it("o telefone bate com duas pessoas: não se adivinha, segue o caminho normal", async () => {
+    answers["contacts.select"] = [
+      { data: [], error: null },
+      { data: [{ id: "a", phone: "+351917225891" }, { id: "b", phone: "917225891" }], error: null },
+    ];
+    await send({ ...SALE, phone: "917225891" });
+    expect(written("real_purchase_events")[0]?.row).toMatchObject({ contact_id: "contact-1" });
+  });
+});
+
 describe("webhook de venda: atribuição só com prova", () => {
   it("guarda o webinar e o motivo que a base de dados encontrou", async () => {
     answers["rpc.purchase_attribution"] = { data: [{ webinar_id: "web-7", evidence: "offer" }], error: null };
