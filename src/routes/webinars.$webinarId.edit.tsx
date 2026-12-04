@@ -38,6 +38,8 @@ import { AiCommentsDialog } from "@/components/ai-comments-dialog";
 import { planRegeneration } from "@/lib/chat-engine/merge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { IMAGE_LIBRARY_KEY } from "@/lib/image-library";
+import type { ImageChoice } from "@/components/webinar-editor/image-picker";
 import type { Json } from "@/integrations/supabase/types";
 import {
   AI_JOB_STAGES,
@@ -1010,7 +1012,24 @@ function EditWebinar() {
   /* ---------- Imagens ---------- */
 
   const [uploadingImage, setUploadingImage] = useState(false);
-  const uploadImage = async (file: File, field: "host_avatar_url" | "share_image_url" | "cta_image_url" | "registration_cover_url" | "countdown_background") => {
+  type ImageField = "host_avatar_url" | "share_image_url" | "cta_image_url" | "registration_cover_url" | "countdown_background";
+  const applyImage = (url: string, field: ImageField) => {
+    if (field === "countdown_background") {
+      // O fundo da contagem fica em `chat_settings.live.countdown`: a imagem substitui o vídeo.
+      setForm((prev) => ({
+        ...prev,
+        live: { ...prev.live, countdown: { ...(prev.live.countdown ?? COUNTDOWN_OFF), background: { image: url, video: null } } },
+      }));
+    } else set({ [field]: url });
+  };
+  const uploadImage = async (choice: ImageChoice, field: ImageField) => {
+    // Uma imagem já carregada usa-se como está, sem a enviar outra vez.
+    if (!(choice instanceof File)) {
+      applyImage(choice.url, field);
+      toast.success("Imagem escolhida. Guarde para aplicar.");
+      return;
+    }
+    const file = choice;
     setUploadingImage(true);
     try {
       // Reduzida no navegador ao tamanho em que aparece: a foto da sala passa de ~900 KB a ~6 KB.
@@ -1034,13 +1053,8 @@ function EditWebinar() {
         .from("webinar-covers")
         .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
       if (signError || !data) throw signError ?? new Error("Não foi possível preparar a imagem.");
-      if (field === "countdown_background") {
-        // O fundo da contagem fica em `chat_settings.live.countdown`: a imagem substitui o vídeo.
-        setForm((prev) => ({
-          ...prev,
-          live: { ...prev.live, countdown: { ...(prev.live.countdown ?? COUNTDOWN_OFF), background: { image: data.signedUrl, video: null } } },
-        }));
-      } else set({ [field]: data.signedUrl });
+      applyImage(data.signedUrl, field);
+      invalidate([IMAGE_LIBRARY_KEY]);
       toast.success("Imagem carregada. Guarde para aplicar.");
     } catch (error) {
       toast.error(friendlyError(error, "Não foi possível carregar a imagem."));

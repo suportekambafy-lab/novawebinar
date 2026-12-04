@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ImagePicker, type ImageChoice } from "../image-picker";
 import {
   BarChart3,
   Check,
@@ -101,7 +102,7 @@ export function StepOferta({
   /** Mostra a sala no fim do vídeo, com a oferta ainda aberta. */
   onAfter: () => void;
   /** Carregar a imagem do produto (a oferta principal); sem isto, o campo não aparece. */
-  upload?: { uploading: boolean; onFile: (file: File) => void } | undefined;
+  upload?: { uploading: boolean; onFile: (choice: ImageChoice) => void } | undefined;
 }) {
   const visible = Boolean(form.cta_text.trim());
   const lastText = useRef(form.cta_text || "Quero minha vaga");
@@ -487,9 +488,9 @@ function OfferCardEditor({
   deadline?: { value: string; onChange: (value: string) => void } | undefined;
   onRemove?: (() => void) | undefined;
   /** A imagem do produto (só a oferta principal). */
-  image?: { url: string; uploading: boolean; onFile: (file: File) => void; onRemove: () => void } | undefined;
+  image?: { url: string; uploading: boolean; onFile: (choice: ImageChoice) => void; onRemove: () => void } | undefined;
 }) {
-  const imageRef = useRef<HTMLInputElement>(null);
+  const [pickingImage, setPickingImage] = useState(false);
   const [target, setTargetState] = useState<Target>(targetOf(offer.url));
   // Ao mudar o destino, o texto do botão acompanha (se ainda for um dos textos de origem).
   const setTarget = (next: Target) => {
@@ -551,18 +552,14 @@ function OfferCardEditor({
             <Field label="Imagem do produto" hint="Opcional. Aparece no cartão da oferta.">
               <div className="flex items-center gap-2.5">
                 <OfferThumb imageUrl={image.url || null} className="size-12 [--of:#A1A1A1]" />
-                <input
-                  ref={imageRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) image.onFile(file);
-                    e.target.value = "";
-                  }}
+                <ImagePicker
+                  open={pickingImage}
+                  onClose={() => setPickingImage(false)}
+                  onChoose={image.onFile}
+                  current={image.url}
+                  title="Imagem do produto"
                 />
-                <Button variant="outline" size="sm" onClick={() => imageRef.current?.click()} disabled={image.uploading}>
+                <Button variant="outline" size="sm" onClick={() => setPickingImage(true)} disabled={image.uploading}>
                   {image.uploading ? <Loader2 className="animate-spin" /> : <Upload />}
                   {image.url ? "Trocar" : "Carregar"}
                 </Button>

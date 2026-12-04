@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ImageChoice } from "../image-picker";
 import {
   Check,
   ChevronRight,
@@ -162,7 +163,7 @@ export function StepVideo({
   live: LiveSettings;
   onLive: (patch: Partial<LiveSettings>) => void;
   /** A imagem de fundo da contagem: o envio reduz-a e grava o endereço em `live.countdown.background`. */
-  backgroundUpload: { uploading: boolean; onFile: (file: File) => void };
+  backgroundUpload: { uploading: boolean; onFile: (choice: ImageChoice) => void };
 }) {
   const [dialog, setDialog] = useState(false);
   const [full, setFull] = useState(false);

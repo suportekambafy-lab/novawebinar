@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ImagePicker, type ImageChoice } from "./image-picker";
 import {
   Check,
   CirclePlay,
@@ -82,7 +83,7 @@ export function RoomOptions({
   library: readonly VideoSourceLite[];
   providerLabel: (provider: string) => string;
   /** A imagem de fundo da contagem. */
-  backgroundUpload: { uploading: boolean; onFile: (file: File) => void };
+  backgroundUpload: { uploading: boolean; onFile: (choice: ImageChoice) => void };
 }) {
   const hasLink = FOLLOW_NETWORKS.some((n) => live.links[n.id]);
   const taken = (m: FollowMoment) => live.moments.some((x) => m.start < x.end && x.start < m.end);
@@ -725,10 +726,10 @@ function CountdownBackgroundPicker({
   onChange: (background: RoomCountdown["background"]) => void;
   library: readonly VideoSourceLite[];
   providerLabel: (provider: string) => string;
-  upload: { uploading: boolean; onFile: (file: File) => void };
+  upload: { uploading: boolean; onFile: (choice: ImageChoice) => void };
 }) {
   const [picking, setPicking] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
+  const [pickingImage, setPickingImage] = useState(false);
   const { background } = countdown;
   const chosen = background.video ? (library.find((v) => v.id === background.video) ?? null) : null;
   const kind: "cor" | "imagem" | "video" = background.image
@@ -744,16 +745,12 @@ function CountdownBackgroundPicker({
   ];
   return (
     <div className="grid gap-2.5 rounded-xl border bg-white p-3">
-      <input
-        ref={file}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const picked = e.target.files?.[0];
-          if (picked) upload.onFile(picked);
-          e.target.value = "";
-        }}
+      <ImagePicker
+        open={pickingImage}
+        onClose={() => setPickingImage(false)}
+        onChoose={upload.onFile}
+        current={background.image}
+        title="Imagem de fundo da contagem"
       />
       <span className="text-[13px] font-medium">Fundo da contagem</span>
       <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Fundo da contagem">
@@ -765,7 +762,7 @@ function CountdownBackgroundPicker({
             aria-checked={kind === option.id}
             onClick={() => {
               if (option.id === "cor") onChange({ image: null, video: null });
-              else if (option.id === "imagem") file.current?.click();
+              else if (option.id === "imagem") setPickingImage(true);
               else setPicking(true);
             }}
             className={cn(
@@ -793,7 +790,7 @@ function CountdownBackgroundPicker({
             variant="outline"
             size="sm"
             disabled={upload.uploading}
-            onClick={() => file.current?.click()}
+            onClick={() => setPickingImage(true)}
           >
             {upload.uploading ? <Loader2 className="animate-spin" /> : <Upload />}
             Trocar

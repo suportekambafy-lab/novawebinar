@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { ImagePicker, type ImageChoice } from "../image-picker";
 import { toast } from "sonner";
 import { BadgeCheck, ChevronRight, Copy, Flag, Link2, Loader2, Trash2, Upload, Users, Webhook } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,10 +29,10 @@ export function StepInicio({
   roomOrigin: string;
   roomLink: string;
   uploading: boolean;
-  onUpload: (file: File, field: "host_avatar_url" | "share_image_url") => void;
+  onUpload: (choice: ImageChoice, field: "host_avatar_url" | "share_image_url") => void;
   onDelete: () => void;
 }) {
-  const avatarRef = useRef<HTMLInputElement>(null);
+  const [pickingAvatar, setPickingAvatar] = useState(false);
   const [open, setOpen] = useState<"whatsapp" | "webhook" | null>(null);
   const copy = () => {
     void navigator.clipboard.writeText(roomLink);
@@ -90,18 +91,14 @@ export function StepInicio({
             <b className="block truncate text-[15px] font-semibold">{form.host_name || "Quem apresenta"}</b>
             <span className="block truncate text-[12.5px] text-muted-foreground">{form.host_role || "Cargo"}</span>
           </span>
-          <input
-            ref={avatarRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onUpload(file, "host_avatar_url");
-              e.target.value = "";
-            }}
+          <ImagePicker
+            open={pickingAvatar}
+            onClose={() => setPickingAvatar(false)}
+            onChoose={(choice) => onUpload(choice, "host_avatar_url")}
+            current={form.host_avatar_url}
+            title="Foto de quem apresenta"
           />
-          <Button variant="outline" size="sm" onClick={() => avatarRef.current?.click()} disabled={uploading}>
+          <Button variant="outline" size="sm" onClick={() => setPickingAvatar(true)} disabled={uploading}>
             {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
             Foto
           </Button>
@@ -272,24 +269,20 @@ function ShareImage({
   form: EditorForm;
   set: SetForm;
   uploading: boolean;
-  onUpload: (file: File) => void;
+  onUpload: (choice: ImageChoice) => void;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
   return (
     <Field label="Imagem">
-      <input
-        ref={ref}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onUpload(file);
-          e.target.value = "";
-        }}
+      <ImagePicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        onChoose={onUpload}
+        current={form.share_image_url}
+        title="Imagem de partilha"
       />
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" disabled={uploading} onClick={() => ref.current?.click()}>
+        <Button variant="outline" size="sm" disabled={uploading} onClick={() => setPicking(true)}>
           {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
           {form.share_image_url ? "Trocar imagem" : "Carregar imagem"}
         </Button>

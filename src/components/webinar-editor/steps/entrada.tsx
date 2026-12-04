@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ImagePicker, type ImageChoice } from "../image-picker";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -71,7 +72,7 @@ export function StepEntrada({
   mode: "page" | "own";
   onMode: (mode: "page" | "own") => void;
   /** A capa da página (e do webinar na lista): o envio corre no editor, que reduz e guarda a imagem. */
-  upload: { uploading: boolean; onFile: (file: File) => void };
+  upload: { uploading: boolean; onFile: (choice: ImageChoice) => void };
   roomLink: string;
   /** O formulário para colar numa página externa (criado quando falta). */
   embed: { code: string | null; formId: string | null; creating: boolean; onCreate: () => void };
@@ -615,28 +616,24 @@ function CoverSection({
   form: EditorForm;
   set: SetForm;
   uploading: boolean;
-  onUpload: (file: File) => void;
+  onUpload: (choice: ImageChoice) => void;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
   return (
     <Section icon={ImageIcon} title="Capa">
       <Field label="Imagem no topo da página" hint="Fica por cima do formulário e é a capa do webinar na lista. Formato 16:9.">
-        <input
-          ref={ref}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onUpload(file);
-            e.target.value = "";
-          }}
+        <ImagePicker
+          open={picking}
+          onClose={() => setPicking(false)}
+          onChoose={onUpload}
+          current={form.registration_cover_url}
+          title="Capa"
         />
         {form.registration_cover_url ? (
           <img src={form.registration_cover_url} alt="" className="mb-2 aspect-video w-full max-w-[320px] rounded-md object-cover ring-1 ring-[var(--border-subtle)]" />
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" disabled={uploading} onClick={() => ref.current?.click()}>
+          <Button variant="outline" size="sm" disabled={uploading} onClick={() => setPicking(true)}>
             {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
             {form.registration_cover_url ? "Trocar capa" : "Carregar capa"}
           </Button>
