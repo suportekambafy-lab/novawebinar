@@ -3,9 +3,10 @@
  * (noutro campo ou noutro webinar). Abre no lugar do seletor de ficheiros do navegador.
  */
 import { useRef } from "react";
-import { Check, ImageIcon, Loader2, Upload } from "lucide-react";
+import { Check, ImageIcon, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkspace } from "@/lib/data";
 import { isSameStoredImage, useImageLibrary } from "@/lib/image-library";
 import { cn } from "@/lib/utils";
@@ -63,9 +64,11 @@ export function ImagePicker({
         <div className="grid min-h-0 gap-2">
           <span className="text-[13px] font-medium">Já carregadas</span>
           {library.isPending ? (
-            <p className="inline-flex items-center gap-1.5 py-6 text-[13px] text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" />A procurar as suas imagens…
-            </p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true" aria-label="A procurar as suas imagens">
+              {Array.from({ length: 8 }, (_, i) => (
+                <Skeleton key={i} className="aspect-square w-full rounded-lg" />
+              ))}
+            </div>
           ) : library.isError ? (
             <p className="py-6 text-[13px] text-muted-foreground">
               Não foi possível ver as imagens já carregadas.{" "}
