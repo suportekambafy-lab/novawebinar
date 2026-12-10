@@ -1939,6 +1939,8 @@ export type Database = {
           webinar_id: string
           webinar_session_id: string | null
           first_progress_at: string | null
+          crm_joined_sent_at: string | null
+          crm_left_sent_at: string | null
         }
         Insert: {
           answers?: Json
@@ -1974,6 +1976,8 @@ export type Database = {
           webinar_id: string
           webinar_session_id?: string | null
           first_progress_at?: string | null
+          crm_joined_sent_at?: string | null
+          crm_left_sent_at?: string | null
         }
         Update: {
           answers?: Json
@@ -2009,6 +2013,8 @@ export type Database = {
           webinar_id?: string
           webinar_session_id?: string | null
           first_progress_at?: string | null
+          crm_joined_sent_at?: string | null
+          crm_left_sent_at?: string | null
         }
         Relationships: [
           {

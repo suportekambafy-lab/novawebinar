@@ -30,16 +30,24 @@ async function run(request: Request) {
 
   // As duas passagens correm lado a lado, como no ticker: uma falha ou um atraso das
   // automações não tira tempo nem pára a fila (geração do chat, sincronização).
-  const [automations, jobs] = await Promise.allSettled([
+  const [automations, jobs, presence] = await Promise.allSettled([
     import("@/lib/automations.server").then(({ runDueAutomations }) => runDueAutomations({ budgetMs: 30_000 })),
     import("@/lib/job-runner.server").then(({ runPendingJobs }) => runPendingJobs(50_000)),
+    // Quem entrou na aula e quem saiu, para o CRM de cada webinar (WebHook).
+    import("@/lib/crm-presence.server").then(({ flushCrmPresence }) => flushCrmPresence()),
   ]);
   if (automations.status === "rejected") console.error("[automations] passagem falhada", automations.reason);
+  if (presence.status === "rejected") console.error("[crm] presença: passagem falhada", presence.reason);
+  else if (presence.value.failures.length) console.error("[crm] presença: destino recusou", presence.value.failures);
   if (jobs.status === "rejected") throw jobs.reason;
   return Response.json({
     ok: true,
     ...jobs.value,
     automations: automations.status === "fulfilled" ? automations.value.executed : null,
+    crm_presence:
+      presence.status === "fulfilled"
+        ? { join: presence.value.join, leave: presence.value.leave }
+        : null,
     ...(automations.status === "rejected" ? { automations_error: "A passagem das automações falhou." } : {}),
   });
 }

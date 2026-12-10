@@ -140,7 +140,7 @@ export function StepInicio({
           <LinkRow
             icon={<Webhook className="size-4" />}
             title="WebHook"
-            description="Envia as entradas e os cliques na oferta."
+            description="Envia inscrições, presenças e cliques na oferta."
             on={form.webhook_enabled && Boolean(form.webhook_url)}
             onClick={() => setOpen("webhook")}
           />
@@ -210,7 +210,7 @@ export function StepInicio({
         <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[520px] grid-cols-[minmax(0,1fr)] overflow-y-auto p-5 sm:p-7">
           <DialogHeader>
             <DialogTitle className="pr-6 text-left text-base font-semibold">WebHook</DialogTitle>
-            <DialogDescription className="text-left">Recebe um aviso sempre que alguém entra ou clica na oferta.</DialogDescription>
+            <DialogDescription className="text-left">Recebe um aviso quando alguém se inscreve, entra na aula, sai ou clica na oferta.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
             <label className="flex items-center justify-between gap-4 rounded-xl border p-3.5">
