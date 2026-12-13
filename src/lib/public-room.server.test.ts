@@ -109,6 +109,26 @@ describe("sala pública com a base de dados em baixo", () => {
     expect((await loadPublicRoom("sessao"))?.webinar.waiting_video).toBeNull();
   });
 
+  it("com a base de dados parada, quem entra recebe logo a sala guardada, e a nova quando ela chega", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-13T20:30:00Z"), toFake: ["Date", "setTimeout"] });
+    try {
+      expect((await loadPublicRoom("sessao"))?.webinar.public_title).toBe("Sessão");
+      // A validade passou e a base de dados deixou de responder.
+      vi.setSystemTime(new Date("2026-12-13T20:30:30Z"));
+      answers["webinars.select"] = down;
+      expect((await loadPublicRoom("sessao"))?.webinar.public_title).toBe("Sessão");
+      expect((await loadPublicRoom("sessao"))?.webinar.public_title).toBe("Sessão");
+      // Voltou, com o título mudado: a primeira entrada ainda leva a guardada e pede a nova por trás.
+      answers["webinars.select"] = { data: { ...WEBINAR, public_title: "Sessão nova" }, error: null };
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect((await loadPublicRoom("sessao"))?.webinar.public_title).toBe("Sessão");
+      await vi.advanceTimersByTimeAsync(50);
+      expect((await loadPublicRoom("sessao"))?.webinar.public_title).toBe("Sessão nova");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("o convite do grupo do fluxo vem com a sala; sem grupo, null", async () => {
     expect((await loadPublicRoom("sessao"))?.webinar.group_url).toBeNull();
     clearPublicRoomCache();

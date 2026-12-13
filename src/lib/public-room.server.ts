@@ -99,17 +99,58 @@ const ROOM_SELECT =
  * quando a entrada expira), e uma falha não fica guardada.
  */
 const ROOM_TTL_MS = 10_000;
-const roomCache = new Map<string, { until: number; value: Promise<RoomPayload | null> }>();
+/**
+ * Passada a validade, a sala guardada continua a servir até aqui enquanto a leitura nova não chega: quando a
+ * base de dados pára uns segundos (13/12/2026: paragens de 7 a 26 s em plena live), quem entra recebe a
+ * página na hora em vez de ficar de ecrã escuro à espera dela.
+ */
+const ROOM_STALE_MS = 10 * 60_000;
+/** Uma leitura falhada não volta a ser tentada antes disto, para não insistir numa base de dados em baixo. */
+const ROOM_RETRY_MS = 2_000;
+type RoomEntry = {
+  until: number;
+  value: Promise<RoomPayload | null>;
+  /** A última sala lida com sucesso, e quando. */
+  last?: { at: number; room: RoomPayload | null };
+  /** Há uma leitura nova em curso (ou falhou há pouco): não se lança outra. */
+  refreshing?: boolean;
+};
+const roomCache = new Map<string, RoomEntry>();
 function cachedRoom(key: string, load: () => Promise<RoomPayload | null>): Promise<RoomPayload | null> {
   const hit = roomCache.get(key);
-  if (hit && hit.until > Date.now()) return hit.value;
+  const now = Date.now();
+  if (hit && hit.until > now) return hit.value;
+  if (hit?.last && now - hit.last.at < ROOM_STALE_MS) {
+    // Serve a que tem e actualiza por trás; quem chega a seguir já recebe a nova.
+    if (!hit.refreshing) {
+      hit.refreshing = true;
+      load().then(
+        (room) => {
+          roomCache.set(key, { until: Date.now() + ROOM_TTL_MS, value: Promise.resolve(room), last: { at: Date.now(), room } });
+        },
+        () => {
+          setTimeout(() => {
+            hit.refreshing = false;
+          }, ROOM_RETRY_MS);
+        },
+      );
+    }
+    return Promise.resolve(hit.last.room);
+  }
   if (roomCache.size > 1000) roomCache.clear();
-  const value = load().catch((error: unknown) => {
-    roomCache.delete(key);
-    throw error;
-  });
-  roomCache.set(key, { until: Date.now() + ROOM_TTL_MS, value });
-  return value;
+  const entry: RoomEntry = { until: now + ROOM_TTL_MS, value: Promise.resolve(null) };
+  entry.value = load().then(
+    (room) => {
+      entry.last = { at: Date.now(), room };
+      return room;
+    },
+    (error: unknown) => {
+      if (roomCache.get(key) === entry) roomCache.delete(key);
+      throw error;
+    },
+  );
+  roomCache.set(key, entry);
+  return entry.value;
 }
 /** Só para os testes: esquece as salas guardadas. */
 export function clearPublicRoomCache() {
