@@ -10,8 +10,12 @@ export const PRESENCE_STATUS: Record<PresenceKind, string> = {
   leave: "saiu",
 };
 
-/** Só se olha para trás até aqui: é o que limita as leituras e o que se recupera de um envio parado. */
-export const PRESENCE_WINDOW_DAYS = 30;
+/**
+ * Só se olha para trás até aqui. Um dia chega para recuperar de uma paragem do envio, e ligar o WebHook
+ * a um webinar manda só quem assistiu no último dia: com 30 dias, ligar o WebHook em plena live enviou
+ * ao CRM as presenças de sessões antigas que ninguém pediu (13/12/2026).
+ */
+export const PRESENCE_WINDOW_DAYS = 1;
 /** Sem sinal da sala há mais disto: saiu. */
 export const IDLE_MS = 3 * 60_000;
 
